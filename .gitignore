@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Node
+node_modules/
+dist/
+build/
+
+# Environment
+.env
+!.env.example
+
+# Logs & test outputs
+*.log
+playwright-report/
+test-results/
+.DS_Store
