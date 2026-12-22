@@ -19,4 +19,5 @@ build/
 *.log
 playwright-report/
 test-results/
+test-results/*.png
 .DS_Store

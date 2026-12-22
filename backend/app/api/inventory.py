@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -95,7 +95,7 @@ def dispense(
 
 
 @router.get("/alerts/expiry")
-def expiry_alerts(window_days: int = 45, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+def expiry_alerts(window_days: int = Query(default=45, ge=1, le=365), db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     return get_expiry_alerts(db, window_days=window_days)
 
 
