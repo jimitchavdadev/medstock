@@ -91,3 +91,22 @@ def test_forecasting_fefo_dispense_reconciliation_and_po_workflow():
     )
     assert rec.status_code == 201
     assert rec.json()["counted_qty"] == 48
+
+    # Duplicate lot returns 409; nonexistent PO returns 404; invalid window_days returns 422
+    dup = client.post(
+        "/api/batches",
+        headers={"Authorization": f"Bearer {clerk_token}"},
+        json={
+            "medicine_id": amx["id"],
+            "lot_number": lot_code,
+            "quantity_on_hand": 10,
+            "expiry_date": (date.today() + timedelta(days=90)).isoformat(),
+        },
+    )
+    assert dup.status_code == 409
+    assert client.post(
+        "/api/purchase-orders/nonexistent-po/decide",
+        headers={"Authorization": f"Bearer {approver_token}"},
+        json={"approve": True},
+    ).status_code == 404
+    assert client.get("/api/alerts/expiry?window_days=0", headers={"Authorization": f"Bearer {admin_token}"}).status_code == 422

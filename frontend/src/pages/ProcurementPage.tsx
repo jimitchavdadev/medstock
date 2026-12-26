@@ -43,7 +43,7 @@ export function ProcurementPage({ initialMedId, initialQty }: { initialMedId?: s
     mutationFn: (po: PurchaseOrder) =>
       apiFetch(`/purchase-orders/${po.id}/receive`, {
         method: 'POST',
-        body: JSON.stringify({ lot_number: `LOT-PO-${Date.now().toString().slice(-5)}`, expiry_date: '2028-01-15' }),
+        body: JSON.stringify({ lot_number: `LOT-PO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, expiry_date: '2028-01-15' }),
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['purchase-orders'] });

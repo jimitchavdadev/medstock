@@ -11,12 +11,13 @@ def add_batch(db: Session, payload: BatchCreate) -> MedicineBatch:
     med = db.get(Medicine, payload.medicine_id)
     if not med:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Medicine not found")
-    existing = db.scalar(select(MedicineBatch).where(MedicineBatch.lot_number == payload.lot_number))
+    clean_lot = payload.lot_number.strip()
+    existing = db.scalar(select(MedicineBatch).where(MedicineBatch.lot_number == clean_lot))
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Lot number already exists")
     batch = MedicineBatch(
         medicine_id=payload.medicine_id,
-        lot_number=payload.lot_number.strip(),
+        lot_number=clean_lot,
         quantity_on_hand=payload.quantity_on_hand,
         expiry_date=payload.expiry_date,
     )
@@ -73,7 +74,7 @@ def dispense_fefo(db: Session, payload: DispenseRequest) -> dict:
 
 
 def reconcile_batch(db: Session, payload: ReconciliationCreate, actor_email: str) -> StockReconciliation:
-    batch = db.get(MedicineBatch, payload.batch_id)
+    batch = db.scalar(select(MedicineBatch).where(MedicineBatch.id == payload.batch_id).with_for_update())
     if not batch:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Batch not found")
 
