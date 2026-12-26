@@ -259,3 +259,7 @@ npm run test:e2e
 1. Branch from `dev` (`git checkout -b feat/<topic>`).
 2. Keep Python and React/TS modules under 200 lines.
 3. Run `pytest` and `playwright test` before submitting a pull request.
+
+## License
+
+Copyright 2026 Jimit Chavda. Licensed under the [Apache License, Version 2.0](LICENSE).
