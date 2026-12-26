@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import uuid4
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,7 +14,7 @@ def create_purchase_order(db: Session, payload: PurchaseOrderCreate, actor_email
     if not med:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Medicine not found")
     po = PurchaseOrder(
-        po_number=f"PO-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{int(datetime.now().timestamp()) % 10000:04d}",
+        po_number=f"PO-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{uuid4().hex[:8].upper()}",
         supplier_id=med.supplier_id,
         medicine_id=med.id,
         requested_qty=payload.requested_qty,
@@ -29,7 +30,7 @@ def create_purchase_order(db: Session, payload: PurchaseOrderCreate, actor_email
 
 
 def decide_purchase_order(db: Session, po_id: str, decision: PurchaseDecision, approver_email: str) -> PurchaseOrder:
-    po = db.get(PurchaseOrder, po_id)
+    po = db.scalar(select(PurchaseOrder).where(PurchaseOrder.id == po_id).with_for_update())
     if not po:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Purchase order not found")
     if po.status != "PENDING_APPROVAL":
@@ -45,19 +46,20 @@ def decide_purchase_order(db: Session, po_id: str, decision: PurchaseDecision, a
 
 
 def receive_purchase_order(db: Session, po_id: str, lot_number: str, expiry_date) -> dict:
-    po = db.get(PurchaseOrder, po_id)
+    po = db.scalar(select(PurchaseOrder).where(PurchaseOrder.id == po_id).with_for_update())
     if not po:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Purchase order not found")
     if po.status != "APPROVED":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only APPROVED purchase orders can be received")
 
-    existing_lot = db.scalar(select(MedicineBatch).where(MedicineBatch.lot_number == lot_number))
+    clean_lot = lot_number.strip()
+    existing_lot = db.scalar(select(MedicineBatch).where(MedicineBatch.lot_number == clean_lot))
     if existing_lot:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Lot number already exists")
 
     batch = MedicineBatch(
         medicine_id=po.medicine_id,
-        lot_number=lot_number.strip(),
+        lot_number=clean_lot,
         quantity_on_hand=po.requested_qty,
         expiry_date=expiry_date,
     )
